@@ -5,36 +5,37 @@ of parameters) it can run at each common quantization, for 4K, 32K and 128K
 context, with a rough tokens-per-second estimate.
 
 It is a single static Go binary with no dependencies. It makes no network
-calls and uses no model catalog. It answers "how big a model fits?",
+calls and uses no model catalog. A quarter-second RAM benchmark gives the
+CPU-side speed estimate. It answers "how big a model fits?",
 not "which model should I download?".
 
 ```
 $ llmcap
-llmcap v0.1.0: largest local LLM this machine can run
+llmcap v0.1.1: largest local LLM this machine can run
 
 Hardware
   OS    Linux (amd64)
   CPU   QEMU Virtual CPU version 2.5+, 2 cores
-  RAM   3.8 GB total, 1.9 GB available
+  RAM   3.8 GB total, 0.9 GB available, ~14 GB/s measured
   GPUs  none detected
 
 Memory budgets
-  CPU-only  1.5 GB  (80% of available RAM)
+  CPU-only  0.7 GB  (80% of available RAM)
 
 QUANT  | 4K CTX | 32K CTX | 128K CTX | MODE     | ~TOK/S
-FP16   | -      | -       | -        | CPU-only | -
-Q8_0   | 0.5B   | 0.5B    | -        | CPU-only | n/a
-Q6_K   | 1B     | 0.5B    | -        | CPU-only | n/a
-Q5_K_M | 1B     | 0.5B    | -        | CPU-only | n/a
-Q4_K_M | 1B     | 0.5B    | -        | CPU-only | n/a
-Q3_K_M | 1.5B   | 0.5B    | -        | CPU-only | n/a
+FP16   | 0.1B   | -       | -        | CPU-only | -
+Q8_0   | 0.1B   | 0.1B    | -        | CPU-only | ~105
+Q6_K   | 0.2B   | 0.1B    | -        | CPU-only | ~137
+Q5_K_M | 0.2B   | 0.1B    | -        | CPU-only | ~157
+Q4_K_M | 0.3B   | 0.1B    | -        | CPU-only | ~185
+Q3_K_M | 0.3B   | 0.1B    | -        | CPU-only | ~229
 ~TOK/S is for the model in the 32K CTX column. Estimates only: weights + FP16 KV cache + overhead.
 
 Notes
   - nvidia-smi not found; skipped NVIDIA GPU detection
   - rocm-smi not found and no AMD VRAM in sysfs; skipped AMD GPU detection
 
-Best fit: ~0.5B at Q4_K_M (32K ctx, CPU-only)
+Best fit: ~0.1B at Q4_K_M (32K ctx, CPU-only, ~185 tok/s)
 ```
 
 A machine with two RTX 3090s and 64 GB of RAM (from the test suite) looks like this:
@@ -44,7 +45,7 @@ QUANT  | 4K CTX | 32K CTX | 128K CTX | MODE            | ~TOK/S
 Q8_0   | 42.5B  | 36B     | 19.5B    | GPU             | ~15
 Q4_K_M | 74B    | 61B     | 28B      | GPU             | ~15
 ...
-Q4_K_M | 138.5B | 123B    | 75.5B    | Partial offload | n/a
+Q4_K_M | 138.5B | 123B    | 75.5B    | Partial offload | ~1.3
 
 Best fit: ~61B at Q4_K_M (32K ctx, GPU, ~15 tok/s)
 ```
@@ -78,9 +79,9 @@ make build            # → bin/llmcap
 make cross            # → bin/llmcap-{darwin,linux}-{amd64,arm64}
 ```
 
+Or with Go: `go install github.com/Naveenchand06/llmcap/cmd/llmcap@latest`.
+
 Supported: macOS (Apple Silicon and Intel) and Linux, on amd64 and arm64.
-The module path is `llmcap`. Change it in `go.mod` to your repository path
-if you want `go install <repo>/cmd/llmcap@latest` to work.
 
 ## Usage
 
@@ -134,6 +135,7 @@ Qwen2.5 14B/32B, Mistral Large 123B). See
 
 **Search.** For each quantization and context size, a binary search over
 0.5B steps finds the largest parameter count whose total fits the budget.
+Below 0.5B it checks 0.1B steps, down to 0.1B.
 
 **Budgets and run modes.**
 
@@ -146,16 +148,27 @@ Qwen2.5 14B/32B, Mistral Large 123B). See
 **Speed.** Decoding is memory-bound: every token reads all the weights once.
 
 ```
-tok/s ≈ memory_bandwidth_GBps / model_size_GB × 0.6
+GPU:      tok/s ≈ gpu_bandwidth_GBps × 0.6 / weights_GB
+CPU-only: tok/s ≈ measured_ram_GBps × 0.8 / weights_GB
+Partial:  1 / tok/s = gpu_share × weights / (gpu_bw × 0.6) + (1 − gpu_share) × weights / (ram_bw × 0.8)
 ```
 
-Bandwidth comes from built-in tables of Apple chips and common NVIDIA/AMD GPUs
-([`internal/estimate/bandwidth.go`](internal/estimate/bandwidth.go)). With
-several GPUs, the slowest card's bandwidth is used, since a layer split runs
-the cards in sequence. When a device isn't in the table, or for partial
-offload and CPU-only (system RAM bandwidth isn't detected), llmcap prints
-`n/a`. The speed shown is for the model in the reference context column
-(32K, or the first `--ctx`).
+GPU bandwidth comes from built-in tables of Apple chips and common NVIDIA/AMD
+GPUs ([`internal/estimate/bandwidth.go`](internal/estimate/bandwidth.go)).
+With several GPUs, the slowest card's bandwidth is used, since a layer split
+runs the cards in sequence. System RAM bandwidth is **measured**: llmcap
+reads a 256 MB buffer from every core for about a quarter of a second
+([`internal/hw/membw.go`](internal/hw/membw.go)). The 0.8 factor is higher
+than the GPU's 0.6 because that figure is already sustained, not a
+spec-sheet peak. For partial offload, the GPU holds VRAM ÷ model size of the
+weights and each token reads both parts in turn.
+
+An Apple chip missing from the table falls back to the measured figure,
+which understates the GPU. A GPU missing from the table shows `n/a`.
+With `--vram` or `--ram`, speeds still come from this machine's GPU and RAM,
+and llmcap prints a note saying so. The speed shown is for the model in the
+reference context column (32K, or the first `--ctx`). Very small models are
+limited by the CPU, not memory, so treat their speed as an upper bound.
 
 **Recommendation.** It uses the fastest mode first, at the reference context
 (falling back to smaller ones), and prefers Q4_K_M, then Q5_K_M, Q6_K, Q8_0,
@@ -194,3 +207,7 @@ The detection code runs against two seams: a `Runner` for commands and an
 `fs.FS` for `/proc` and `/sys`. As a result, the macOS and Linux logic are
 both tested on any OS. Releases are built by GoReleaser
 (`.goreleaser.yaml`) when a `v*` tag is pushed.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

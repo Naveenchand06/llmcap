@@ -304,3 +304,32 @@ func TestDetectLinux(t *testing.T) {
 		t.Errorf("bare: %+v", bare)
 	}
 }
+
+func TestMeasureRAMBandwidth(t *testing.T) {
+	if testing.Short() {
+		t.Skip("benchmark")
+	}
+	bw := MeasureRAMBandwidth(0)
+	// Any real machine falls between a slow single-channel DIMM and HBM.
+	if bw < 1 || bw > 10000 {
+		t.Errorf("implausible bandwidth %v GB/s", bw)
+	}
+	t.Logf("measured %v GB/s", bw)
+	if MeasureRAMBandwidth(512<<20) != 0 {
+		t.Error("too little free memory must give 0")
+	}
+}
+
+func TestSum(t *testing.T) {
+	for n := 0; n < 20; n++ {
+		s := make([]uint64, n)
+		var want uint64
+		for i := range s {
+			s[i] = uint64(i * 3)
+			want += s[i]
+		}
+		if got := sum(s); got != want {
+			t.Errorf("sum(len %d) = %d, want %d", n, got, want)
+		}
+	}
+}

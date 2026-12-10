@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"llmcap/internal/estimate"
-	"llmcap/internal/hw"
+	"github.com/Naveenchand06/llmcap/internal/estimate"
+	"github.com/Naveenchand06/llmcap/internal/hw"
 )
 
 func TestLabels(t *testing.T) {

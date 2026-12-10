@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"io"
 
-	"llmcap/internal/estimate"
-	"llmcap/internal/hw"
+	"github.com/Naveenchand06/llmcap/internal/estimate"
+	"github.com/Naveenchand06/llmcap/internal/hw"
 )
 
 type jsonGPU struct {
@@ -57,14 +57,16 @@ func RenderJSON(w io.Writer, r Report) error {
 		Summary:        RecommendationLine(r.Recommendation),
 		Notes:          notes,
 		Assumptions: map[string]any{
-			"kv_cache_dtype":   "fp16",
-			"overhead":         "10% of weights + 0.5 GiB",
-			"efficiency":       estimate.Efficiency,
-			"step_b":           estimate.StepB,
-			"system_ram_share": estimate.SystemRAMShare,
-			"attention":        "GQA shapes interpolated from typical dense models",
-			"bandwidth_unit":   "GB/s (10^9 bytes)",
-			"memory_unit":      "bytes",
+			"kv_cache_dtype":      "fp16",
+			"overhead":            "10% of weights + 0.5 GiB",
+			"efficiency":          estimate.Efficiency,
+			"step_b":              estimate.StepB,
+			"min_params_b":        estimate.MinParamsB,
+			"measured_efficiency": estimate.MeasuredEfficiency,
+			"system_ram_share":    estimate.SystemRAMShare,
+			"attention":           "GQA shapes interpolated from typical dense models",
+			"bandwidth_unit":      "GB/s (10^9 bytes)",
+			"memory_unit":         "bytes",
 		},
 	}
 	enc := json.NewEncoder(w)

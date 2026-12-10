@@ -7,8 +7,8 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	"llmcap/internal/estimate"
-	"llmcap/internal/hw"
+	"github.com/Naveenchand06/llmcap/internal/estimate"
+	"github.com/Naveenchand06/llmcap/internal/hw"
 )
 
 const (
@@ -96,6 +96,9 @@ func hardwareSummary(r Report) string {
 		mem := GB(float64(info.RAMBytes)) + " total"
 		if info.AvailableBytes > 0 {
 			mem += ", " + GB(float64(info.AvailableBytes)) + " available"
+		}
+		if info.RAMBandwidthGBps > 0 {
+			mem += fmt.Sprintf(", ~%.0f GB/s measured", info.RAMBandwidthGBps)
 		}
 		fmt.Fprintf(tw, "  RAM\t%s\n", mem)
 	}
@@ -205,7 +208,7 @@ func resultsTable(r Report, p painter) string {
 // RecommendationLine is the final one-line summary.
 func RecommendationLine(rec estimate.Recommendation) string {
 	if !rec.Found {
-		return "Best fit: nothing fits; even a 0.5B model exceeds the memory budget"
+		return "Best fit: nothing fits; even a 0.1B model exceeds the memory budget"
 	}
 	s := fmt.Sprintf("Best fit: ~%s at %s (%s ctx, %s", ParamsLabel(rec.MaxParamsB), rec.Quant, CtxLabel(rec.Ctx), rec.Mode)
 	if rec.TokPerSec > 0 {

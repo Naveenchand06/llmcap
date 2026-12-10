@@ -107,32 +107,47 @@ tar -xzf "$tmp/$archive" -C "$tmp" "$BINARY" || fail "could not extract $BINARY 
 chmod +x "$tmp/$BINARY"
 
 # --- install ---------------------------------------------------------------
+# can_sudo asks for the password once (sudo reads it from the terminal, so
+# this works under `curl | sh`). It fails without a terminal, or when the
+# user isn't allowed to use sudo.
+can_sudo() {
+  command -v sudo >/dev/null 2>&1 || return 1
+  [ "$(id -u)" -eq 0 ] && return 1
+  sudo -n true 2>/dev/null && return 0
+  ( : </dev/tty ) 2>/dev/null || return 1
+  info "Installing to /usr/local/bin needs sudo; you may be asked for your password"
+  sudo -v 2>/dev/null </dev/tty
+}
+
+user_dir="$HOME/.local/bin"
 sudo=""
 dir=${LLMCAP_INSTALL_DIR:-}
-if [ -z "$dir" ]; then
-  if [ -w /usr/local/bin ]; then
-    dir=/usr/local/bin
-  elif command -v sudo >/dev/null 2>&1 && [ -d /usr/local/bin ]; then
-    dir=/usr/local/bin
-    sudo=sudo
-  else
-    dir="$HOME/.local/bin"
-  fi
-fi
-
-if [ ! -d "$dir" ]; then
-  if ! mkdir -p "$dir" 2>/dev/null; then
-    command -v sudo >/dev/null 2>&1 || fail "could not create $dir"
+if [ -n "$dir" ]; then
+  # An explicit directory: use sudo if needed, but don't silently go elsewhere.
+  if ! mkdir -p "$dir" 2>/dev/null || [ ! -w "$dir" ]; then
+    can_sudo || fail "$dir is not writable and sudo isn't available; choose another LLMCAP_INSTALL_DIR"
     sudo mkdir -p "$dir" || fail "could not create $dir"
     sudo=sudo
   fi
-elif [ ! -w "$dir" ] && [ -z "$sudo" ]; then
-  command -v sudo >/dev/null 2>&1 || fail "$dir is not writable; set LLMCAP_INSTALL_DIR"
+elif [ -d /usr/local/bin ] && [ -w /usr/local/bin ]; then
+  dir=/usr/local/bin
+elif [ -d /usr/local/bin ] && can_sudo; then
+  dir=/usr/local/bin
   sudo=sudo
+else
+  dir=$user_dir
+  warn "can't write to /usr/local/bin without sudo; installing to $dir instead"
+  mkdir -p "$dir" || fail "could not create $dir"
 fi
 
-[ -n "$sudo" ] && info "Installing to $dir (needs sudo)" || info "Installing to $dir"
-$sudo mv "$tmp/$BINARY" "$dir/$BINARY"
+info "Installing to $dir"
+if ! $sudo mv "$tmp/$BINARY" "$dir/$BINARY"; then
+  [ -z "$sudo" ] && fail "could not write $dir/$BINARY"
+  # sudo was usable a moment ago but failed now: fall back rather than stop.
+  warn "sudo install failed; installing to $user_dir instead"
+  dir=$user_dir sudo=""
+  mkdir -p "$dir" && mv "$tmp/$BINARY" "$dir/$BINARY" || fail "could not write $dir/$BINARY"
+fi
 
 # Drop macOS quarantine flag, if any, so Gatekeeper doesn't block the binary.
 if [ "$os" = darwin ]; then

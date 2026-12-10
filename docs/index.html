@@ -8,6 +8,17 @@
 <meta property="og:title" content="llmcap">
 <meta property="og:description" content="How big a local LLM can this machine run? One command to find out.">
 <meta property="og:url" content="https://llmcap.naveenops.com">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="llmcap">
+<meta property="og:image" content="https://llmcap.naveenops.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="llmcap output: largest local LLM per quantization, with a tokens-per-second estimate">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="llmcap: the largest local LLM your machine can run">
+<meta name="twitter:description" content="How big a local LLM can this machine run? One command to find out. macOS and Linux.">
+<meta name="twitter:image" content="https://llmcap.naveenops.com/og.png">
+<link rel="canonical" href="https://llmcap.naveenops.com/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d1117'/%3E%3Cpath d='M8 11l6 5-6 5' stroke='%237ee787' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M16 22h8' stroke='%237ee787' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
   :root {
@@ -106,6 +117,9 @@
   .term-bar { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--bg-2); }
   .dot { width: 11px; height: 11px; border-radius: 50%; background: #2d333d; }
   .term-title { margin-left: 8px; font: 12px var(--mono); color: var(--dim); }
+  .scroll-hint { display: none; margin-left: auto; font: 11px var(--mono); color: var(--accent); transition: opacity .3s; }
+  .term.overflows .scroll-hint { display: inline; }
+  .term.scrolled .scroll-hint { opacity: 0; }
   .term pre { margin: 0; padding: 20px 22px; font-size: 13px; line-height: 1.55; overflow-x: auto; color: #c9d1d9; }
   .t-p { color: var(--accent); }
   .t-h { color: var(--text); font-weight: 700; }
@@ -141,6 +155,12 @@
   footer a { color: var(--muted); }
 
   @media (max-width: 600px) {
+    /* Full-bleed terminal and a viewport-scaled font, so the table's MODE
+       and ~TOK/S columns fit on most phones; narrower screens scroll. */
+    h1 br { display: none; }
+    #demo .term { margin: 0 -24px; border-radius: 0; border-left: none; border-right: none; }
+    .term pre { font-size: clamp(8.5px, 2.4vw, 12px); padding: 14px 12px; }
+    .formula { font-size: 12px; padding: 16px; }
     nav .links a:not(.gh) { display: none; }
     header.hero { padding-top: 32px; }
     .lede { font-size: 17px; }
@@ -197,14 +217,14 @@
 
   <section id="demo" aria-label="Example output">
     <div class="term">
-      <div class="term-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="term-title">llmcap: 2× RTX 3090, 64 GB RAM</span></div>
+      <div class="term-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="term-title">llmcap: 2× RTX 3090, 64 GB RAM</span><span class="scroll-hint" aria-hidden="true">scroll →</span></div>
 <pre><span class="t-p">$</span> llmcap
-<span class="t-h">llmcap v0.1.0: largest local LLM this machine can run</span>
+<span class="t-h">llmcap v0.1.1: largest local LLM this machine can run</span>
 
 <span class="t-h">Hardware</span>
   OS     Linux (amd64)
   CPU    AMD Ryzen 9 7950X, 16 cores, 32 threads
-  RAM    64.0 GB total, 50.0 GB available
+  RAM    64.0 GB total, 50.0 GB available, ~60 GB/s measured
   GPUs   2
     [0]  NVIDIA GeForce RTX 3090, 24.0 GB VRAM (1.0 GB in use), ~936 GB/s
     [1]  NVIDIA GeForce RTX 3090, 24.0 GB VRAM, ~936 GB/s
@@ -222,12 +242,12 @@ Q5_K_M | 63.5B  | 52.5B   | 25.5B    | <span class="t-b">GPU</span>             
 <span class="t-g">Q4_K_M | 74B    | 61B     | 28B      </span>| <span class="t-b">GPU</span>             | ~15
 Q3_K_M | 92B    | 74.5B   | 31.5B    | <span class="t-b">GPU</span>             | ~15
 
-FP16   | 42B    | 38.5B   | 28B      | <span class="t-y">Partial offload</span> | n/a
-Q8_0   | 79B    | 71B     | 48B      | <span class="t-y">Partial offload</span> | n/a
-Q6_K   | 102.5B | 91.5B   | 59B      | <span class="t-y">Partial offload</span> | n/a
-Q5_K_M | 118B   | 105B    | 66B      | <span class="t-y">Partial offload</span> | n/a
-Q4_K_M | 138.5B | 123B    | 75.5B    | <span class="t-y">Partial offload</span> | n/a
-Q3_K_M | 171.5B | 151.5B  | 91.5B    | <span class="t-y">Partial offload</span> | n/a
+FP16   | 42B    | 38.5B   | 28B      | <span class="t-y">Partial offload</span> | ~1.2
+Q8_0   | 79B    | 71B     | 48B      | <span class="t-y">Partial offload</span> | ~1.3
+Q6_K   | 102.5B | 91.5B   | 59B      | <span class="t-y">Partial offload</span> | ~1.3
+Q5_K_M | 118B   | 105B    | 66B      | <span class="t-y">Partial offload</span> | ~1.3
+Q4_K_M | 138.5B | 123B    | 75.5B    | <span class="t-y">Partial offload</span> | ~1.3
+Q3_K_M | 171.5B | 151.5B  | 91.5B    | <span class="t-y">Partial offload</span> | ~1.3
 <span class="t-d">~TOK/S is for the model in the 32K CTX column. Estimates only: weights + FP16 KV cache + overhead.</span>
 
 <span class="t-h">Best fit:</span> <span class="t-g">~61B at Q4_K_M</span> (32K ctx, GPU, ~15 tok/s)</pre>
@@ -255,7 +275,7 @@ Q3_K_M | 171.5B | 151.5B  | 91.5B    | <span class="t-y">Partial offload</span> 
       </div>
       <div class="card">
         <h3><span class="ic">04</span> Estimates speed</h3>
-        <p>Rough tokens per second from memory bandwidth. When the bandwidth is unknown it prints n/a.</p>
+        <p>Rough tokens per second from memory bandwidth: GPU figures from built-in tables, system RAM measured with a quarter-second benchmark.</p>
       </div>
       <div class="card">
         <h3><span class="ic">05</span> Private and offline</h3>
@@ -278,7 +298,8 @@ Q3_K_M | 171.5B | 151.5B  | 91.5B    | <span class="t-y">Partial offload</span> 
 <span class="k">weights</span>  = params × bits_per_weight / 8
 <span class="k">kv_cache</span> = 2 × layers × kv_heads × head_dim × context × 2 bytes   <span class="t-d"># K and V, FP16</span>
 <span class="k">overhead</span> = 10% of weights + 0.5 GB
-<span class="k">tok/s</span>    ≈ memory_bandwidth_GBps / model_size_GB × 0.6</pre>
+<span class="k">tok/s</span>    ≈ gpu_bandwidth × 0.6 / weights     <span class="t-d"># GPU, from spec tables</span>
+<span class="k">tok/s</span>    ≈ measured_ram_bw × 0.8 / weights   <span class="t-d"># CPU-only; partial offload adds both parts</span></pre>
     <div class="tbl">
       <table>
         <thead><tr><th>Mode</th><th>Memory budget</th></tr></thead>
@@ -343,6 +364,13 @@ Q3_K_M | 171.5B | 151.5B  | 91.5B    | <span class="t-y">Partial offload</span> 
   });
   // Open the Linux tab for Linux visitors.
   if (/Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent)) select(tabs[1]);
+
+  // Show a scroll hint while the demo is wider than the screen.
+  const term = document.querySelector('#demo .term'), pre = term.querySelector('pre');
+  const checkOverflow = () => term.classList.toggle('overflows', pre.scrollWidth > pre.clientWidth + 1);
+  pre.addEventListener('scroll', () => term.classList.toggle('scrolled', pre.scrollLeft > 8), { passive: true });
+  addEventListener('resize', checkOverflow);
+  checkOverflow();
 
   // Copy buttons.
   const icon = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="5" width="9" height="9" rx="2"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg>';

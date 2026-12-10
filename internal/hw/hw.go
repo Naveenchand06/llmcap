@@ -42,6 +42,9 @@ type Info struct {
 
 	RAMBytes       uint64 `json:"ram_bytes"`
 	AvailableBytes uint64 `json:"available_bytes,omitempty"` // Linux MemAvailable
+	// RAMBandwidthGBps is measured RAM read bandwidth (MeasureRAMBandwidth);
+	// 0 = not measured.
+	RAMBandwidthGBps float64 `json:"ram_bandwidth_gbps,omitempty"`
 
 	AppleSilicon    bool   `json:"apple_silicon,omitempty"`
 	Chip            string `json:"chip,omitempty"` // e.g. "M2 Pro"

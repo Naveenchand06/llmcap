@@ -27,21 +27,63 @@ type Machine struct {
 	AvailableBytes uint64
 	// GPUBandwidthGBps is the effective GPU bandwidth; 0 means unknown.
 	GPUBandwidthGBps float64
+	// RAMBandwidthGBps is measured system RAM read bandwidth; 0 means unknown.
+	RAMBandwidthGBps float64
 }
 
 // Budget is how much memory one run mode may use.
 type Budget struct {
-	Mode          Mode    `json:"mode"`
-	Bytes         float64 `json:"bytes"`
-	BandwidthGBps float64 `json:"bandwidth_gbps,omitempty"` // 0 = unknown
+	Mode  Mode    `json:"mode"`
+	Bytes float64 `json:"bytes"`
+	// BandwidthGBps is the GPU's peak bandwidth (GPU and partial offload);
+	// 0 = unknown.
+	BandwidthGBps float64 `json:"bandwidth_gbps,omitempty"`
+	// RAMBandwidthGBps is measured system RAM bandwidth (CPU-only and
+	// partial offload); 0 = unknown.
+	RAMBandwidthGBps float64 `json:"ram_bandwidth_gbps,omitempty"`
+	// GPUBytes is the GPU's share of a partial-offload budget.
+	GPUBytes float64 `json:"gpu_bytes,omitempty"`
+}
+
+// TokPerSec estimates decode speed for a model of paramsB at quant q whose
+// total footprint is totalBytes. It returns 0 when a bandwidth it needs is
+// unknown.
+//
+//   - GPU: peak GPU bandwidth × Efficiency / weights.
+//   - CPU-only: measured RAM bandwidth × MeasuredEfficiency / weights.
+//   - Partial offload: layers are split in proportion to memory, so the GPU
+//     holds GPUBytes/totalBytes of the weights and RAM the rest. Each token
+//     reads both parts in turn, so the times add up.
+func (b Budget) TokPerSec(q Quant, paramsB, totalBytes float64) float64 {
+	w := WeightsBytes(paramsB, q)
+	if w <= 0 {
+		return 0
+	}
+	switch b.Mode {
+	case ModeGPU:
+		return TokensPerSecond(b.BandwidthGBps, w)
+	case ModeCPU:
+		if b.RAMBandwidthGBps <= 0 {
+			return 0
+		}
+		return b.RAMBandwidthGBps * 1e9 * MeasuredEfficiency / w
+	case ModePartial:
+		if b.BandwidthGBps <= 0 || b.RAMBandwidthGBps <= 0 || totalBytes <= 0 {
+			return 0
+		}
+		onGPU := math.Min(1, b.GPUBytes/totalBytes)
+		secs := onGPU*w/(b.BandwidthGBps*1e9*Efficiency) +
+			(1-onGPU)*w/(b.RAMBandwidthGBps*1e9*MeasuredEfficiency)
+		return 1 / secs
+	}
+	return 0
 }
 
 // Budgets returns the run modes that apply to m, best first.
 //
 //   - Apple Silicon: GPU, using the GPU-usable share of unified memory.
 //   - Discrete GPU: GPU (all VRAM), then partial offload (VRAM + 80% of
-//     available RAM). Partial offload speed is n/a because system RAM
-//     bandwidth is not detected.
+//     available RAM).
 //   - Otherwise: CPU-only, 80% of available RAM (or of total RAM when
 //     availability is unknown, as on macOS).
 func Budgets(m Machine) []Budget {
@@ -57,10 +99,11 @@ func Budgets(m Machine) []Budget {
 	case m.DiscreteGPU && m.GPUBytes > 0:
 		return []Budget{
 			{Mode: ModeGPU, Bytes: float64(m.GPUBytes), BandwidthGBps: m.GPUBandwidthGBps},
-			{Mode: ModePartial, Bytes: float64(m.GPUBytes) + spare},
+			{Mode: ModePartial, Bytes: float64(m.GPUBytes) + spare, GPUBytes: float64(m.GPUBytes),
+				BandwidthGBps: m.GPUBandwidthGBps, RAMBandwidthGBps: m.RAMBandwidthGBps},
 		}
 	default:
-		return []Budget{{Mode: ModeCPU, Bytes: spare}}
+		return []Budget{{Mode: ModeCPU, Bytes: spare, RAMBandwidthGBps: m.RAMBandwidthGBps}}
 	}
 }
 
@@ -82,6 +125,8 @@ type Row struct {
 	TokPerSec     float64 `json:"tok_per_sec,omitempty"`
 	RefCtx        int     `json:"tok_per_sec_ctx"`
 	BandwidthGBps float64 `json:"bandwidth_gbps,omitempty"`
+
+	budget Budget
 }
 
 // Cell returns the cell for ctx, if present.
@@ -99,7 +144,7 @@ func Plan(budgets []Budget, quants []Quant, ctxs []int, refCtx int) []Row {
 	var rows []Row
 	for _, b := range budgets {
 		for _, q := range quants {
-			row := Row{Quant: q, Mode: b.Mode, BudgetBytes: b.Bytes, RefCtx: refCtx, BandwidthGBps: b.BandwidthGBps}
+			row := Row{Quant: q, Mode: b.Mode, BudgetBytes: b.Bytes, RefCtx: refCtx, BandwidthGBps: b.BandwidthGBps, budget: b}
 			for _, ctx := range ctxs {
 				p := MaxParams(b.Bytes, q, ctx)
 				c := Cell{Ctx: ctx, MaxParamsB: p}
@@ -109,7 +154,7 @@ func Plan(budgets []Budget, quants []Quant, ctxs []int, refCtx int) []Row {
 				row.Cells = append(row.Cells, c)
 			}
 			if c, ok := row.Cell(refCtx); ok && c.MaxParamsB > 0 {
-				row.TokPerSec = TokensPerSecond(b.BandwidthGBps, WeightsBytes(c.MaxParamsB, q))
+				row.TokPerSec = b.TokPerSec(q, c.MaxParamsB, c.TotalBytes)
 			}
 			rows = append(rows, row)
 		}
@@ -163,7 +208,7 @@ func Recommend(rows []Row, ctxs []int, refCtx int) Recommendation {
 					}
 					return Recommendation{
 						Found: true, MaxParamsB: c.MaxParamsB, Quant: qn, Ctx: ctx, Mode: mode,
-						TokPerSec: TokensPerSecond(r.BandwidthGBps, WeightsBytes(c.MaxParamsB, r.Quant)),
+						TokPerSec: r.budget.TokPerSec(r.Quant, c.MaxParamsB, c.TotalBytes),
 					}
 				}
 			}

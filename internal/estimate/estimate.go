@@ -18,12 +18,21 @@ const GiB = 1 << 30
 const (
 	// StepB is the search granularity in billions of parameters.
 	StepB = 0.5
+	// SmallStepB is the granularity below StepB, so tiny budgets can still
+	// fit 0.1B–0.4B models.
+	SmallStepB = 0.1
+	// MinParamsB is the smallest model llmcap reports.
+	MinParamsB = SmallStepB
 	// OverheadFraction of weights added for runtime buffers and activations.
 	OverheadFraction = 0.10
 	// OverheadFixed bytes added for the runtime (CUDA/Metal context etc.).
 	OverheadFixed = 0.5 * GiB
 	// Efficiency is the share of peak memory bandwidth a decoder achieves in practice.
 	Efficiency = 0.6
+	// MeasuredEfficiency is the share of *measured* RAM read bandwidth a CPU
+	// decoder achieves. It is higher than Efficiency because the measurement is
+	// already a sustained figure, not a spec-sheet peak.
+	MeasuredEfficiency = 0.8
 )
 
 // Quant is a weight quantization format.
@@ -101,11 +110,21 @@ func Estimate(paramsB float64, q Quant, ctx int) Breakdown {
 	return Breakdown{ParamsB: paramsB, Weights: w, KVCache: kv, Overhead: oh, Total: w + kv + oh}
 }
 
-// MaxParams returns the largest parameter count (a multiple of StepB, in
-// billions) whose Estimate fits in budget bytes, or 0 if none does.
+// MaxParams returns the largest parameter count (in billions) whose Estimate
+// fits in budget bytes, or 0 if none does. Results are multiples of StepB,
+// or of SmallStepB below StepB.
 func MaxParams(budget float64, q Quant, ctx int) float64 {
+	if budget <= 0 {
+		return 0
+	}
 	fits := func(n int) bool { return Estimate(float64(n)*StepB, q, ctx).Total <= budget }
-	if budget <= 0 || !fits(1) {
+	if !fits(1) {
+		for k := int(math.Round(StepB/SmallStepB)) - 1; k >= 1; k-- {
+			p := math.Round(float64(k)*SmallStepB*10) / 10
+			if Estimate(p, q, ctx).Total <= budget {
+				return p
+			}
+		}
 		return 0
 	}
 	// Weights alone bound the answer from above.

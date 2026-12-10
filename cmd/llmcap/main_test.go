@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"llmcap/internal/hw"
+	"github.com/Naveenchand06/llmcap/internal/hw"
 )
 
 func TestParseSize(t *testing.T) {
@@ -135,5 +135,55 @@ func TestRunFlagErrors(t *testing.T) {
 	_, errOut, code := runCapture(t, fakeM2Pro, "--help")
 	if code != 0 || !strings.Contains(errOut, "--vram SIZE") {
 		t.Errorf("--help: %d %q", code, errOut)
+	}
+}
+
+func TestRunCPUSpeedAndOverrideNotes(t *testing.T) {
+	// A GPU-less laptop with measured RAM bandwidth gets a CPU-only speed.
+	laptop := func() hw.Info {
+		return hw.Info{OS: "linux", Arch: "amd64", CPUModel: "Intel Core Ultra 7", RAMBytes: 32 << 30,
+			AvailableBytes: 24 << 30, RAMBandwidthGBps: 60}
+	}
+	out, _, _ := runCapture(t, laptop, "--no-color")
+	for _, want := range []string{"~60 GB/s measured", "CPU-only", "CPU-only, ~"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "| n/a") {
+		t.Errorf("CPU-only speed should be known:\n%s", out)
+	}
+
+	// --vram 80G on a 3090 box: speed still comes from the 3090, so say so.
+	rtx := func() hw.Info {
+		return hw.Info{OS: "linux", Arch: "amd64", CPUModel: "x", RAMBytes: 64 << 30, AvailableBytes: 50 << 30,
+			RAMBandwidthGBps: 50,
+			GPUs:             []hw.GPU{{Vendor: "nvidia", Name: "NVIDIA GeForce RTX 3090", VRAMBytes: 24 << 30}}}
+	}
+	out, _, _ = runCapture(t, rtx, "--no-color", "--vram", "80G", "--ram", "128G")
+	for _, want := range []string{
+		"not of the card you set with --vram", "~936 GB/s",
+		"not the machine you set with --ram", "Partial offload",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in:\n%s", want, out)
+		}
+	}
+	// Partial offload now has a speed too.
+	for _, line := range strings.Split(out, "\n") {
+		if strings.Contains(line, "Partial offload") && strings.HasSuffix(strings.TrimSpace(line), "n/a") {
+			t.Errorf("partial offload speed should be known: %q", line)
+		}
+	}
+
+	// Unknown Apple chip falls back to the measured figure, with a note.
+	m9 := func() hw.Info {
+		i := fakeM2Pro()
+		i.Chip, i.CPUModel, i.RAMBandwidthGBps = "M9 Max", "Apple M9 Max", 300
+		return i
+	}
+	out, _, _ = runCapture(t, m9, "--no-color")
+	if !strings.Contains(out, "Apple M9 Max is not in the bandwidth table") || !strings.Contains(out, "GPU, ~") {
+		t.Errorf("apple fallback missing:\n%s", out)
 	}
 }

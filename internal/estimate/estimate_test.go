@@ -78,6 +78,11 @@ func TestEstimate(t *testing.T) {
 // bruteMaxParams is the obviously-correct linear scan MaxParams must match.
 func bruteMaxParams(budget float64, qt Quant, ctx int) float64 {
 	best := 0.0
+	for _, p := range []float64{0.1, 0.2, 0.3, 0.4} {
+		if Estimate(p, qt, ctx).Total <= budget {
+			best = p
+		}
+	}
 	for p := StepB; p <= 2000; p += StepB {
 		if Estimate(p, qt, ctx).Total <= budget {
 			best = p
@@ -117,7 +122,9 @@ func TestMaxParamsGolden(t *testing.T) {
 		{24 * GiB, "Q4_K_M", 32768, 26}, // 15.8 weights + 2.1 overhead + 7.8 KV = 25.65e9
 		{24 * GiB, "Q8_0", 4096, 20.5},
 		{24 * GiB, "FP16", 4096, 11},
-		{1 * GiB, "Q4_K_M", 131072, 0},   // nothing fits
+		{1 * GiB, "Q4_K_M", 131072, 0.1}, // sub-0.5B: 0.06 weights + 0.54 overhead + 0.36 KV
+		{0.6 * GiB, "Q4_K_M", 4096, 0.1},
+		{0.5 * GiB, "Q4_K_M", 4096, 0},   // nothing fits: fixed overhead alone is 0.5 GiB
 		{48 * GiB, "Q4_K_M", 131072, 28}, // KV (32e9) dominates at 128K
 	}
 	for _, tt := range tests {
@@ -196,13 +203,13 @@ func TestBudgets(t *testing.T) {
 		want []Budget
 	}{
 		{"apple silicon", Machine{AppleSilicon: true, GPUBytes: 21 * GiB, RAMBytes: 32 * GiB, GPUBandwidthGBps: 200},
-			[]Budget{{ModeGPU, 21 * GiB, 200}}},
+			[]Budget{{Mode: ModeGPU, Bytes: 21 * GiB, BandwidthGBps: 200}}},
 		{"linux dGPU", Machine{GPUBytes: 24 * GiB, DiscreteGPU: true, RAMBytes: 64 * GiB, AvailableBytes: 50 * GiB, GPUBandwidthGBps: 1008},
-			[]Budget{{ModeGPU, 24 * GiB, 1008}, {ModePartial, 24*GiB + 40*GiB, 0}}},
+			[]Budget{{Mode: ModeGPU, Bytes: 24 * GiB, BandwidthGBps: 1008}, {Mode: ModePartial, Bytes: 24*GiB + 40*GiB, BandwidthGBps: 1008}}},
 		{"linux cpu", Machine{RAMBytes: 4 * GiB, AvailableBytes: 2 * GiB},
-			[]Budget{{ModeCPU, 0.8 * 2 * GiB, 0}}},
+			[]Budget{{Mode: ModeCPU, Bytes: 0.8 * 2 * GiB}}},
 		{"intel mac", Machine{RAMBytes: 32 * GiB},
-			[]Budget{{ModeCPU, 0.8 * 32 * GiB, 0}}},
+			[]Budget{{Mode: ModeCPU, Bytes: 0.8 * 32 * GiB}}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -221,7 +228,7 @@ func TestBudgets(t *testing.T) {
 
 func TestPlanAndRecommend(t *testing.T) {
 	ctxs := []int{4096, 32768, 131072}
-	budgets := []Budget{{ModeGPU, 24 * GiB, 1008}, {ModePartial, 64 * GiB, 0}}
+	budgets := []Budget{{Mode: ModeGPU, Bytes: 24 * GiB, BandwidthGBps: 1008}, {Mode: ModePartial, Bytes: 64 * GiB, GPUBytes: 24 * GiB, BandwidthGBps: 1008}}
 	qs, _ := ParseQuants("Q8_0,Q4_K_M")
 	rows := Plan(budgets, qs, ctxs, 32768)
 	if len(rows) != 4 || rows[0].Mode != ModeGPU || rows[0].Quant.Name != "Q8_0" || rows[3].Mode != ModePartial {
@@ -237,7 +244,7 @@ func TestPlanAndRecommend(t *testing.T) {
 		t.Errorf("tok/s = %v, want %v", gpuQ4.TokPerSec, wantTPS)
 	}
 	if rows[3].TokPerSec != 0 {
-		t.Error("partial offload speed must be unknown")
+		t.Error("partial offload speed must be unknown without RAM bandwidth")
 	}
 	rec := Recommend(rows, ctxs, 32768)
 	if !rec.Found || rec.Quant != "Q4_K_M" || rec.Mode != ModeGPU || rec.MaxParamsB != 26 || rec.Ctx != 32768 {
@@ -245,14 +252,51 @@ func TestPlanAndRecommend(t *testing.T) {
 	}
 
 	// Tiny CPU budget: nothing fits at 32K, so fall back to 4K.
-	rows = Plan([]Budget{{ModeCPU, 1 * GiB, 0}}, Quants, ctxs, 32768)
+	rows = Plan([]Budget{{Mode: ModeCPU, Bytes: 0.6 * GiB}}, Quants, ctxs, 32768)
 	rec = Recommend(rows, ctxs, 32768)
-	if !rec.Found || rec.Ctx != 4096 || rec.Mode != ModeCPU || rec.TokPerSec != 0 {
+	if !rec.Found || rec.Ctx != 4096 || rec.Mode != ModeCPU || rec.MaxParamsB != 0.1 || rec.TokPerSec != 0 {
 		t.Errorf("fallback rec = %+v", rec)
 	}
 	// Nothing fits anywhere.
-	rows = Plan([]Budget{{ModeCPU, 0.1 * GiB, 0}}, Quants, ctxs, 32768)
+	rows = Plan([]Budget{{Mode: ModeCPU, Bytes: 0.1 * GiB}}, Quants, ctxs, 32768)
 	if Recommend(rows, ctxs, 32768).Found {
 		t.Error("expected no recommendation")
+	}
+}
+
+func TestBudgetTokPerSec(t *testing.T) {
+	q4 := q("Q4_K_M")
+	w := WeightsBytes(8, q4)
+
+	// CPU-only uses measured RAM bandwidth at MeasuredEfficiency.
+	cpu := Budget{Mode: ModeCPU, Bytes: 16 * GiB, RAMBandwidthGBps: 50}
+	if got, want := cpu.TokPerSec(q4, 8, 6*GiB), 50e9*MeasuredEfficiency/w; !approx(got, want) {
+		t.Errorf("cpu = %v, want %v", got, want)
+	}
+	if (Budget{Mode: ModeCPU, Bytes: 16 * GiB}).TokPerSec(q4, 8, 6*GiB) != 0 {
+		t.Error("cpu speed without bandwidth must be unknown")
+	}
+
+	// Partial offload: a model twice the size of VRAM is half on the GPU,
+	// so per-token time is the sum of the two halves.
+	p := Budget{Mode: ModePartial, Bytes: 64 * GiB, GPUBytes: 24 * GiB, BandwidthGBps: 1000, RAMBandwidthGBps: 50}
+	big := 70.0
+	wb := WeightsBytes(big, q4)
+	want := 1 / (0.5*wb/(1000e9*Efficiency) + 0.5*wb/(50e9*MeasuredEfficiency))
+	if got := p.TokPerSec(q4, big, 48*GiB); !approx(got, want) {
+		t.Errorf("partial = %v, want %v", got, want)
+	}
+	// It sits between all-RAM and all-GPU speed.
+	allGPU := Budget{Mode: ModeGPU, BandwidthGBps: 1000}.TokPerSec(q4, big, 0)
+	allCPU := Budget{Mode: ModeCPU, RAMBandwidthGBps: 50}.TokPerSec(q4, big, 0)
+	if got := p.TokPerSec(q4, big, 48*GiB); got <= allCPU || got >= allGPU {
+		t.Errorf("partial %v not between %v and %v", got, allCPU, allGPU)
+	}
+
+	// Plan threads the budget through to the rows and the recommendation.
+	rows := Plan([]Budget{cpu}, []Quant{q4}, []int{32768}, 32768)
+	rec := Recommend(rows, []int{32768}, 32768)
+	if rows[0].TokPerSec <= 0 || !approx(rec.TokPerSec, rows[0].TokPerSec) {
+		t.Errorf("row %v, rec %v", rows[0].TokPerSec, rec.TokPerSec)
 	}
 }

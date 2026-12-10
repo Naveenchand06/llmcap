@@ -6,8 +6,8 @@ import (
 	"math"
 	"strconv"
 
-	"llmcap/internal/estimate"
-	"llmcap/internal/hw"
+	"github.com/Naveenchand06/llmcap/internal/estimate"
+	"github.com/Naveenchand06/llmcap/internal/hw"
 )
 
 // Report is everything one run of llmcap produces.

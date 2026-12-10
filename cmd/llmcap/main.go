@@ -12,9 +12,9 @@ import (
 	"strconv"
 	"strings"
 
-	"llmcap/internal/estimate"
-	"llmcap/internal/hw"
-	"llmcap/internal/output"
+	"github.com/Naveenchand06/llmcap/internal/estimate"
+	"github.com/Naveenchand06/llmcap/internal/hw"
+	"github.com/Naveenchand06/llmcap/internal/output"
 )
 
 // version is set at build time with -ldflags "-X main.version=...".
@@ -48,7 +48,19 @@ for --vram/--ram and tokens for --ctx.
 `
 
 func main() {
-	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr, hw.Detect))
+	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr, detect))
+}
+
+// detect inspects the machine and measures RAM bandwidth, which the speed
+// estimate needs for CPU-only and partial-offload runs.
+func detect() hw.Info {
+	info := hw.Detect()
+	free := info.AvailableBytes
+	if free == 0 {
+		free = info.RAMBytes
+	}
+	info.RAMBandwidthGBps = hw.MeasureRAMBandwidth(free)
+	return info
 }
 
 type options struct {
@@ -139,8 +151,21 @@ func run(args []string, stdout, stderr io.Writer, detect func() hw.Info) int {
 
 	ctxs, refCtx := contexts(o.ctxs)
 	bandwidths, gpuBW := bandwidths(info, o.vram > 0 && !info.AppleSilicon)
-	if gpuBW == 0 && info.TotalVRAM() > 0 {
-		notes = append(notes, "GPU memory bandwidth unknown, so ~TOK/S shows n/a")
+	switch {
+	case info.AppleSilicon && gpuBW == 0 && info.RAMBandwidthGBps > 0:
+		// Unknown chip: the CPU-side measurement is a lower bound for the GPU.
+		gpuBW = info.RAMBandwidthGBps
+		notes = append(notes, fmt.Sprintf("%s is not in the bandwidth table; ~TOK/S uses the measured ~%.0f GB/s, so the GPU may be faster",
+			chipName(info), gpuBW))
+	case gpuBW == 0 && info.TotalVRAM() > 0:
+		notes = append(notes, "GPU memory bandwidth unknown, so GPU ~TOK/S shows n/a")
+	case o.vram > 0 && !info.AppleSilicon && gpuBW > 0:
+		notes = append(notes, fmt.Sprintf("~TOK/S uses the bandwidth of the detected GPU (~%.0f GB/s), not of the card you set with --vram",
+			gpuBW))
+	}
+	if info.RAMBandwidthGBps > 0 && o.ram > 0 {
+		notes = append(notes, fmt.Sprintf("CPU-only and partial-offload ~TOK/S use this machine's measured RAM bandwidth (~%.0f GB/s), not the machine you set with --ram",
+			info.RAMBandwidthGBps))
 	}
 
 	budgets := estimate.Budgets(estimate.Machine{
@@ -150,6 +175,7 @@ func run(args []string, stdout, stderr io.Writer, detect func() hw.Info) int {
 		RAMBytes:         info.RAMBytes,
 		AvailableBytes:   info.AvailableBytes,
 		GPUBandwidthGBps: gpuBW,
+		RAMBandwidthGBps: info.RAMBandwidthGBps,
 	})
 	if info.RAMBytes == 0 && info.TotalVRAM() == 0 {
 		notes = append(notes, "no memory detected; pass --ram (and --vram) to describe the machine")
@@ -218,6 +244,13 @@ func bandwidths(info hw.Info, vramOverride bool) ([]float64, float64) {
 		return per, 0
 	}
 	return per, estimate.MultiGPUBandwidth(per)
+}
+
+func chipName(info hw.Info) string {
+	if info.Chip != "" {
+		return "Apple " + info.Chip
+	}
+	return "This Apple chip"
 }
 
 func useColour(disabled bool, w io.Writer) bool {
