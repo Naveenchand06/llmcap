@@ -1,0 +1,196 @@
+# llmcap
+
+`llmcap` inspects your machine and prints the **largest local LLM** (in billions
+of parameters) it can run at each common quantization, for 4K, 32K and 128K
+context, with a rough tokens-per-second estimate.
+
+It is a single static Go binary with no dependencies. It makes no network
+calls and uses no model catalog. It answers "how big a model fits?",
+not "which model should I download?".
+
+```
+$ llmcap
+llmcap v0.1.0: largest local LLM this machine can run
+
+Hardware
+  OS    Linux (amd64)
+  CPU   QEMU Virtual CPU version 2.5+, 2 cores
+  RAM   3.8 GB total, 1.9 GB available
+  GPUs  none detected
+
+Memory budgets
+  CPU-only  1.5 GB  (80% of available RAM)
+
+QUANT  | 4K CTX | 32K CTX | 128K CTX | MODE     | ~TOK/S
+FP16   | -      | -       | -        | CPU-only | -
+Q8_0   | 0.5B   | 0.5B    | -        | CPU-only | n/a
+Q6_K   | 1B     | 0.5B    | -        | CPU-only | n/a
+Q5_K_M | 1B     | 0.5B    | -        | CPU-only | n/a
+Q4_K_M | 1B     | 0.5B    | -        | CPU-only | n/a
+Q3_K_M | 1.5B   | 0.5B    | -        | CPU-only | n/a
+~TOK/S is for the model in the 32K CTX column. Estimates only: weights + FP16 KV cache + overhead.
+
+Notes
+  - nvidia-smi not found; skipped NVIDIA GPU detection
+  - rocm-smi not found and no AMD VRAM in sysfs; skipped AMD GPU detection
+
+Best fit: ~0.5B at Q4_K_M (32K ctx, CPU-only)
+```
+
+A machine with two RTX 3090s and 64 GB of RAM (from the test suite) looks like this:
+
+```
+QUANT  | 4K CTX | 32K CTX | 128K CTX | MODE            | ~TOK/S
+Q8_0   | 42.5B  | 36B     | 19.5B    | GPU             | ~15
+Q4_K_M | 74B    | 61B     | 28B      | GPU             | ~15
+...
+Q4_K_M | 138.5B | 123B    | 75.5B    | Partial offload | n/a
+
+Best fit: ~61B at Q4_K_M (32K ctx, GPU, ~15 tok/s)
+```
+
+`-` means nothing fits. `n/a` means the memory bandwidth is unknown, so llmcap
+doesn't guess a speed.
+
+## Install
+
+**Homebrew** (macOS and Linux):
+
+```sh
+brew install Naveenchand06/tap/llmcap
+```
+
+**Install script** (macOS and Linux). It downloads the latest release, checks
+its SHA-256 and installs to `/usr/local/bin`, or `~/.local/bin` without sudo:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Naveenchand06/llmcap/main/install.sh | sh
+```
+
+Set `LLMCAP_VERSION=v0.1.0` to pin a version, or `LLMCAP_INSTALL_DIR` to
+choose where it goes.
+
+You can also download a binary from the releases page, or build from
+source (Go 1.22+):
+
+```sh
+make build            # → bin/llmcap
+make cross            # → bin/llmcap-{darwin,linux}-{amd64,arm64}
+```
+
+Supported: macOS (Apple Silicon and Intel) and Linux, on amd64 and arm64.
+The module path is `llmcap`. Change it in `go.mod` to your repository path
+if you want `go install <repo>/cmd/llmcap@latest` to work.
+
+## Usage
+
+```
+llmcap [flags]
+
+  --json             machine-readable output (hardware + results)
+  --vram SIZE        override detected VRAM, e.g. 24G (GPU-usable memory on Apple Silicon)
+  --ram SIZE         override system RAM, e.g. 64G (treated as fully available)
+  --ctx SIZE[,SIZE]  also evaluate these context sizes, e.g. 64k; the first becomes
+                     the reference for ~TOK/S and the recommendation
+  --quant LIST       limit quantizations, e.g. Q4_K_M,Q8_0
+  --no-color         disable coloured output (also honours NO_COLOR)
+  --version, --help
+```
+
+`--vram` and `--ram` also let you plan for hardware you don't own yet:
+`llmcap --vram 48G --ram 128G`.
+
+## How it detects hardware
+
+| | macOS | Linux |
+|---|---|---|
+| CPU | `sysctl machdep.cpu.brand_string`, `hw.perflevel{0,1}.physicalcpu` (falls back to `hw.physicalcpu`) | `/proc/cpuinfo`, `runtime.NumCPU` |
+| RAM | `sysctl hw.memsize` | `MemTotal` / `MemAvailable` in `/proc/meminfo` |
+| GPU | Apple Silicon: unified memory. GPU-usable = `iogpu.wired_limit_mb` if set, else 2/3 of RAM (≤ 36 GB) or 3/4 (above) | NVIDIA: `nvidia-smi --query-gpu=name,memory.total,memory.used`. AMD: `rocm-smi --showmeminfo vram --json`, falling back to `/sys/class/drm/card*/device/mem_info_vram_total` |
+
+Multiple GPUs are listed individually and summed. If a tool is missing or
+fails, llmcap carries on and prints a note. It never crashes over a missing
+tool. AMD devices with under 1 GB of "VRAM" are treated as integrated and
+ignored.
+
+## The formula
+
+```
+total    = weights + kv_cache + overhead
+weights  = params × bits_per_weight / 8
+kv_cache = 2 × layers × kv_heads × head_dim × context × 2 bytes      (K and V, FP16)
+overhead = 10% of weights + 0.5 GB
+```
+
+| Quant | FP16 | Q8_0 | Q6_K | Q5_K_M | Q4_K_M | Q3_K_M |
+|---|---|---|---|---|---|---|
+| bits/weight | 16 | 8.5 | 6.56 | 5.69 | 4.85 | 3.91 |
+
+**Architecture.** llmcap is model-agnostic, so it infers `layers`, `kv_heads`
+and `head_dim` from the parameter count. It interpolates linearly between
+typical grouped-query-attention shapes (Llama 3.2 1B/3B, Llama 3.1 8B/70B/405B,
+Qwen2.5 14B/32B, Mistral Large 123B). See
+[`internal/estimate/shapes.go`](internal/estimate/shapes.go).
+
+**Search.** For each quantization and context size, a binary search over
+0.5B steps finds the largest parameter count whose total fits the budget.
+
+**Budgets and run modes.**
+
+| Mode | Budget |
+|---|---|
+| GPU | total VRAM (Linux) or GPU-usable unified memory (Apple Silicon) |
+| Partial offload | VRAM + 80% of `MemAvailable` (machines with a discrete GPU) |
+| CPU-only | 80% of `MemAvailable` (Linux) or 80% of RAM (Intel Mac) |
+
+**Speed.** Decoding is memory-bound: every token reads all the weights once.
+
+```
+tok/s ≈ memory_bandwidth_GBps / model_size_GB × 0.6
+```
+
+Bandwidth comes from built-in tables of Apple chips and common NVIDIA/AMD GPUs
+([`internal/estimate/bandwidth.go`](internal/estimate/bandwidth.go)). With
+several GPUs, the slowest card's bandwidth is used, since a layer split runs
+the cards in sequence. When a device isn't in the table, or for partial
+offload and CPU-only (system RAM bandwidth isn't detected), llmcap prints
+`n/a`. The speed shown is for the model in the reference context column
+(32K, or the first `--ctx`).
+
+**Recommendation.** It uses the fastest mode first, at the reference context
+(falling back to smaller ones), and prefers Q4_K_M, then Q5_K_M, Q6_K, Q8_0,
+Q3_K_M and FP16.
+
+"GB" means GiB (2^30 bytes) throughout. Bandwidth is in decimal GB/s.
+
+## Assumptions and limits
+
+- **These are estimates.** Real usage varies by runtime (llama.cpp, MLX,
+  vLLM, Ollama), batch size, compute buffers and driver overhead. Leave some
+  headroom.
+- **GQA shapes are assumed.** Older models with full multi-head attention
+  (e.g. Llama 2 7B) need about 4× the KV cache estimated here. Models with MLA
+  or sliding-window attention need less.
+- **KV cache is FP16.** A quantized KV cache (`-ctk q8_0` etc.) roughly
+  halves that term.
+- **Dense models.** For mixture-of-experts models, read the result as the
+  *total* parameter count that fits in memory. Speed will be much higher than
+  shown, because only the active experts are read per token.
+- **Bandwidth tables need verifying.** They come from spec sheets and
+  reviews. Binned variants (e.g. the 30-core M3 Max) are slower than listed.
+- **GPU VRAM in use is not subtracted.** The budget is total VRAM. Close
+  other GPU programs or pass `--vram`.
+- Only macOS and Linux are supported. Windows and WSL nuances are not handled.
+
+## Development
+
+```sh
+make test     # unit tests (parsers use captured outputs in internal/hw/testdata)
+make vet
+make cross    # static binaries for all four targets (CGO_ENABLED=0)
+```
+
+The detection code runs against two seams: a `Runner` for commands and an
+`fs.FS` for `/proc` and `/sys`. As a result, the macOS and Linux logic are
+both tested on any OS. Releases are built by GoReleaser
+(`.goreleaser.yaml`) when a `v*` tag is pushed.

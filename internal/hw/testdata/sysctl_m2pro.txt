@@ -1,0 +1,8 @@
+machdep.cpu.brand_string: Apple M2 Pro
+hw.perflevel0.physicalcpu: 8
+hw.perflevel1.physicalcpu: 4
+hw.physicalcpu: 12
+hw.logicalcpu: 12
+hw.memsize: 34359738368
+hw.optional.arm64: 1
+iogpu.wired_limit_mb: 0

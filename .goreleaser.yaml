@@ -1,0 +1,61 @@
+# GoReleaser config: https://goreleaser.com
+version: 2
+
+project_name: llmcap
+
+before:
+  hooks:
+    - go mod tidy
+    - go test ./...
+
+builds:
+  - id: llmcap
+    main: ./cmd/llmcap
+    binary: llmcap
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+    goos: [darwin, linux]
+    goarch: [amd64, arm64]
+
+archives:
+  - formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files: [README.md, LICENSE*]
+
+checksum:
+  name_template: checksums.txt
+
+# Publishes Casks/llmcap.rb to github.com/Naveenchand06/homebrew-tap, so
+#   brew install Naveenchand06/tap/llmcap
+# works. Needs the HOMEBREW_TAP_GITHUB_TOKEN secret.
+homebrew_casks:
+  - name: llmcap
+    binaries: [llmcap]
+    repository:
+      owner: Naveenchand06
+      name: homebrew-tap
+      branch: main
+      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+    homepage: https://llmcap.naveenops.com
+    description: Find the largest local LLM your machine can run
+    commit_author:
+      name: goreleaserbot
+      email: bot@goreleaser.com
+    commit_msg_template: "llmcap {{ .Tag }}"
+    # The binary isn't notarized; drop the quarantine flag so Gatekeeper
+    # doesn't block it on first run.
+    hooks:
+      post:
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/llmcap"]
+          end
+
+changelog:
+  sort: asc
+  filters:
+    exclude: ["^docs:", "^test:", "^ci:"]
