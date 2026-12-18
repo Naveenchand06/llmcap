@@ -1,2 +1,7 @@
 /bin/
 /dist/
+
+# Website
+/site/node_modules/
+/site/dist/
+/site/.ssr/

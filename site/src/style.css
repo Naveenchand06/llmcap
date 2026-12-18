@@ -1,0 +1,84 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/jetbrains-mono';
+
+/* Same layout and type as llmseal.naveenops.com, in llmcap's own colours. */
+@theme inline {
+  --font-sans: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --color-ink: var(--ink);
+  --color-panel: var(--panel);
+  --color-well: var(--well);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-weights: var(--weights);
+  --color-kv: var(--kv);
+  --color-overhead: var(--overhead);
+}
+
+/* --weights, --kv and --overhead are the chart colours. They were checked for
+   contrast and colour blindness against --panel in both themes. */
+:root {
+  color-scheme: light;
+  --ink: #eaf2f2; --panel: #f8fbfb; --well: #dce8e8; --line: #bfd0d1;
+  --text: #0c1a1e; --muted: #48595e;
+  --weights: #0086a3; --kv: #6f9a12; --overhead: #4a63d8;
+  --glow-1: #86dbe8; --glow-2: #d2ee86; --glow-3: #a9bdfa; --glow-opacity: .55;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --ink: #061013; --panel: #0c191d; --well: #14272c; --line: #234047;
+    --text: #e8f4f3; --muted: #9db2b6;
+    --weights: #149fb8; --kv: #7d9f1f; --overhead: #6f84f2;
+    --glow-1: #00a9c0; --glow-2: #7fae1c; --glow-3: #3f5fe8; --glow-opacity: .24;
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --ink: #061013; --panel: #0c191d; --well: #14272c; --line: #234047;
+  --text: #e8f4f3; --muted: #9db2b6;
+  --weights: #149fb8; --kv: #7d9f1f; --overhead: #6f84f2;
+  --glow-1: #00a9c0; --glow-2: #7fae1c; --glow-3: #3f5fe8; --glow-opacity: .24;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+  body { @apply bg-ink text-text font-sans antialiased; font-size: 1.0625rem; line-height: 1.6; }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  h2 { @apply text-3xl sm:text-[2.6rem] font-semibold tracking-tight; line-height: 1.1; }
+  h3 { @apply text-lg font-semibold; }
+  :focus-visible { outline: 2px solid var(--weights); outline-offset: 3px; }
+  button { cursor: pointer; }
+}
+
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-6xl px-5 sm:px-8; }
+  .lead { @apply mt-4 max-w-2xl text-muted text-lg; }
+  .card { @apply rounded-2xl border border-line bg-panel; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-full border border-line px-5 py-2.5 font-medium transition-colors hover:border-text; }
+  .btn-main { @apply border-transparent bg-text text-ink hover:bg-text/85; }
+  .link { @apply underline decoration-line decoration-2 underline-offset-4 transition-colors hover:decoration-weights; }
+  .code { @apply font-mono text-[.9em]; }
+
+  .aurora { position: absolute; inset: 0 0 auto; height: 60rem; opacity: var(--glow-opacity); pointer-events: none;
+    background:
+      radial-gradient(38rem 26rem at 88% 4%, var(--glow-1), transparent 70%),
+      radial-gradient(30rem 24rem at 4% 30%, var(--glow-2), transparent 70%),
+      radial-gradient(40rem 24rem at 62% 80%, var(--glow-3), transparent 70%);
+    mask-image: linear-gradient(#000 55%, transparent); }
+  .aurora-end { top: auto; bottom: 0; height: 34rem; transform: scaleY(-1); }
+
+  /* llmcap's answer is the only element with a gradient border. */
+  .gate { border: 2px solid transparent;
+    background: linear-gradient(var(--panel), var(--panel)) padding-box, linear-gradient(135deg, #00b4c8, #8cc63f 45%, #3f5fe8) border-box; }
+}
+
+/* Bars grow and shrink when another machine or context size is chosen. */
+.bar rect { transition: width .45s cubic-bezier(.2, .7, .2, 1), x .45s cubic-bezier(.2, .7, .2, 1); }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .bar rect { transition: none; }
+}

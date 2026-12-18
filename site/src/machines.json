@@ -1,0 +1,1289 @@
+[
+ {
+  "id": "air",
+  "label": "MacBook Air, M2",
+  "facts": [
+   [
+    "CPU",
+    "Apple M2"
+   ],
+   [
+    "Memory",
+    "16.0 GB unified"
+   ],
+   [
+    "GPU may use",
+    "10.7 GB"
+   ],
+   [
+    "Bandwidth",
+    "100 GB/s"
+   ]
+  ],
+  "modes": [
+   {
+    "mode": "GPU",
+    "budget": 10.67,
+    "rows": [
+     {
+      "quant": "FP16",
+      "cells": [
+       {
+        "params": 4.5,
+        "weights": 8.38,
+        "kv": 0.45,
+        "overhead": 1.34,
+        "tok": 6.67
+       },
+       {
+        "params": 3,
+        "weights": 5.59,
+        "kv": 3.18,
+        "overhead": 1.06,
+        "tok": 10
+       },
+       {
+        "params": 1.5,
+        "weights": 2.79,
+        "kv": 5.12,
+        "overhead": 0.78,
+        "tok": 20
+       }
+      ]
+     },
+     {
+      "quant": "Q8_0",
+      "cells": [
+       {
+        "params": 8.5,
+        "weights": 8.41,
+        "kv": 0.52,
+        "overhead": 1.34,
+        "tok": 6.64
+       },
+       {
+        "params": 5.5,
+        "weights": 5.44,
+        "kv": 3.74,
+        "overhead": 1.04,
+        "tok": 10.27
+       },
+       {
+        "params": 2,
+        "weights": 1.98,
+        "kv": 7.28,
+        "overhead": 0.7,
+        "tok": 28.24
+       }
+      ]
+     },
+     {
+      "quant": "Q6_K",
+      "cells": [
+       {
+        "params": 11,
+        "weights": 8.4,
+        "kv": 0.61,
+        "overhead": 1.34,
+        "tok": 6.65
+       },
+       {
+        "params": 7,
+        "weights": 5.35,
+        "kv": 3.9,
+        "overhead": 1.03,
+        "tok": 10.45
+       },
+       {
+        "params": 2,
+        "weights": 1.53,
+        "kv": 7.28,
+        "overhead": 0.65,
+        "tok": 36.59
+       }
+      ]
+     },
+     {
+      "quant": "Q5_K_M",
+      "cells": [
+       {
+        "params": 13,
+        "weights": 8.61,
+        "kv": 0.68,
+        "overhead": 1.36,
+        "tok": 6.49
+       },
+       {
+        "params": 8,
+        "weights": 5.3,
+        "kv": 4,
+        "overhead": 1.03,
+        "tok": 10.54
+       },
+       {
+        "params": 2,
+        "weights": 1.32,
+        "kv": 7.28,
+        "overhead": 0.63,
+        "tok": 42.18
+       }
+      ]
+     },
+     {
+      "quant": "Q4_K_M",
+      "cells": [
+       {
+        "params": 15,
+        "weights": 8.47,
+        "kv": 0.75,
+        "overhead": 1.35,
+        "tok": 6.6
+       },
+       {
+        "params": 9,
+        "weights": 5.08,
+        "kv": 4.29,
+        "overhead": 1.01,
+        "tok": 11
+       },
+       {
+        "params": 2,
+        "weights": 1.13,
+        "kv": 7.28,
+        "overhead": 0.61,
+        "tok": 49.48
+       }
+      ]
+     },
+     {
+      "quant": "Q3_K_M",
+      "cells": [
+       {
+        "params": 18.5,
+        "weights": 8.42,
+        "kv": 0.8,
+        "overhead": 1.34,
+        "tok": 6.64
+       },
+       {
+        "params": 10.5,
+        "weights": 4.78,
+        "kv": 4.74,
+        "overhead": 0.98,
+        "tok": 11.69
+       },
+       {
+        "params": 2,
+        "weights": 0.91,
+        "kv": 7.28,
+        "overhead": 0.59,
+        "tok": 61.38
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "report": "llmcap 0.1.1: largest local LLM this machine can run\n\nHardware\n  OS      macOS (arm64)\n  CPU     Apple M2, 8 cores (4P + 4E)\n  Memory  16.0 GB unified, 10.7 GB GPU-usable (default: 2/3 of RAM)\n  GPUs    1\n    [0]   Apple M2 GPU, unified memory, ~100 GB/s\n\nMemory budgets\n  GPU  10.7 GB  (GPU-usable unified memory)\n\nQUANT  | 4K CTX | 32K CTX | 128K CTX | MODE | ~TOK/S\nFP16   | 4.5B   | 3B      | 1.5B     | GPU  | ~10\nQ8_0   | 8.5B   | 5.5B    | 2B       | GPU  | ~10\nQ6_K   | 11B    | 7B      | 2B       | GPU  | ~10\nQ5_K_M | 13B    | 8B      | 2B       | GPU  | ~11\nQ4_K_M | 15B    | 9B      | 2B       | GPU  | ~11\nQ3_K_M | 18.5B  | 10.5B   | 2B       | GPU  | ~12\n~TOK/S is for the model in the 32K CTX column. Estimates only: weights + FP16 KV cache + overhead.\n\nBest fit: ~9B at Q4_K_M (32K ctx, GPU, ~11 tok/s)"
+ },
+ {
+  "id": "mbp",
+  "label": "MacBook Pro, M4 Pro",
+  "facts": [
+   [
+    "CPU",
+    "Apple M4 Pro"
+   ],
+   [
+    "Memory",
+    "48.0 GB unified"
+   ],
+   [
+    "GPU may use",
+    "36.0 GB"
+   ],
+   [
+    "Bandwidth",
+    "273 GB/s"
+   ]
+  ],
+  "modes": [
+   {
+    "mode": "GPU",
+    "budget": 36,
+    "rows": [
+     {
+      "quant": "FP16",
+      "cells": [
+       {
+        "params": 16.5,
+        "weights": 30.73,
+        "kv": 0.77,
+        "overhead": 3.57,
+        "tok": 4.96
+       },
+       {
+        "params": 14,
+        "weights": 26.08,
+        "kv": 5.76,
+        "overhead": 3.11,
+        "tok": 5.85
+       },
+       {
+        "params": 8.5,
+        "weights": 15.83,
+        "kv": 16.59,
+        "overhead": 2.08,
+        "tok": 9.64
+       }
+      ]
+     },
+     {
+      "quant": "Q8_0",
+      "cells": [
+       {
+        "params": 31.5,
+        "weights": 31.17,
+        "kv": 0.98,
+        "overhead": 3.62,
+        "tok": 4.89
+       },
+       {
+        "params": 25.5,
+        "weights": 25.23,
+        "kv": 7.19,
+        "overhead": 3.02,
+        "tok": 6.05
+       },
+       {
+        "params": 12.5,
+        "weights": 12.37,
+        "kv": 21.29,
+        "overhead": 1.74,
+        "tok": 12.33
+       }
+      ]
+     },
+     {
+      "quant": "Q6_K",
+      "cells": [
+       {
+        "params": 41,
+        "weights": 31.31,
+        "kv": 1.05,
+        "overhead": 3.63,
+        "tok": 4.87
+       },
+       {
+        "params": 32.5,
+        "weights": 24.82,
+        "kv": 7.97,
+        "overhead": 2.98,
+        "tok": 6.15
+       },
+       {
+        "params": 14,
+        "weights": 10.69,
+        "kv": 23.06,
+        "overhead": 1.57,
+        "tok": 14.27
+       }
+      ]
+     },
+     {
+      "quant": "Q5_K_M",
+      "cells": [
+       {
+        "params": 47,
+        "weights": 31.13,
+        "kv": 1.09,
+        "overhead": 3.61,
+        "tok": 4.9
+       },
+       {
+        "params": 37,
+        "weights": 24.51,
+        "kv": 8.22,
+        "overhead": 2.95,
+        "tok": 6.22
+       },
+       {
+        "params": 15,
+        "weights": 9.94,
+        "kv": 24.09,
+        "overhead": 1.49,
+        "tok": 15.35
+       }
+      ]
+     },
+     {
+      "quant": "Q4_K_M",
+      "cells": [
+       {
+        "params": 55,
+        "weights": 31.05,
+        "kv": 1.15,
+        "overhead": 3.61,
+        "tok": 4.91
+       },
+       {
+        "params": 43,
+        "weights": 24.28,
+        "kv": 8.54,
+        "overhead": 2.93,
+        "tok": 6.28
+       },
+       {
+        "params": 16.5,
+        "weights": 9.32,
+        "kv": 24.76,
+        "overhead": 1.43,
+        "tok": 16.37
+       }
+      ]
+     },
+     {
+      "quant": "Q3_K_M",
+      "cells": [
+       {
+        "params": 68,
+        "weights": 30.95,
+        "kv": 1.23,
+        "overhead": 3.6,
+        "tok": 4.93
+       },
+       {
+        "params": 52.5,
+        "weights": 23.9,
+        "kv": 9.04,
+        "overhead": 2.89,
+        "tok": 6.38
+       },
+       {
+        "params": 19,
+        "weights": 8.65,
+        "kv": 25.87,
+        "overhead": 1.36,
+        "tok": 17.64
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "report": "llmcap 0.1.1: largest local LLM this machine can run\n\nHardware\n  OS      macOS (arm64)\n  CPU     Apple M4 Pro, 14 cores (10P + 4E)\n  Memory  48.0 GB unified, 36.0 GB GPU-usable (default: 3/4 of RAM)\n  GPUs    1\n    [0]   Apple M4 Pro GPU, unified memory, ~273 GB/s\n\nMemory budgets\n  GPU  36.0 GB  (GPU-usable unified memory)\n\nQUANT  | 4K CTX | 32K CTX | 128K CTX | MODE | ~TOK/S\nFP16   | 16.5B  | 14B     | 8.5B     | GPU  | ~5.8\nQ8_0   | 31.5B  | 25.5B   | 12.5B    | GPU  | ~6.0\nQ6_K   | 41B    | 32.5B   | 14B      | GPU  | ~6.1\nQ5_K_M | 47B    | 37B     | 15B      | GPU  | ~6.2\nQ4_K_M | 55B    | 43B     | 16.5B    | GPU  | ~6.3\nQ3_K_M | 68B    | 52.5B   | 19B      | GPU  | ~6.4\n~TOK/S is for the model in the 32K CTX column. Estimates only: weights + FP16 KV cache + overhead.\n\nBest fit: ~43B at Q4_K_M (32K ctx, GPU, ~6.3 tok/s)"
+ },
+ {
+  "id": "laptop",
+  "label": "Laptop without a GPU",
+  "facts": [
+   [
+    "CPU",
+    "Intel Core Ultra 7 155H"
+   ],
+   [
+    "RAM",
+    "32.0 GB"
+   ],
+   [
+    "Free RAM",
+    "24.0 GB"
+   ],
+   [
+    "RAM speed",
+    "60 GB/s"
+   ],
+   [
+    "GPU",
+    "none"
+   ]
+  ],
+  "modes": [
+   {
+    "mode": "CPU-only",
+    "budget": 19.2,
+    "rows": [
+     {
+      "quant": "FP16",
+      "cells": [
+       {
+        "params": 8.5,
+        "weights": 15.83,
+        "kv": 0.52,
+        "overhead": 2.08,
+        "tok": 2.82
+       },
+       {
+        "params": 7,
+        "weights": 13.04,
+        "kv": 3.9,
+        "overhead": 1.8,
+        "tok": 3.43
+       },
+       {
+        "params": 2.5,
+        "weights": 4.66,
+        "kv": 9.82,
+        "overhead": 0.97,
+        "tok": 9.6
+       }
+      ]
+     },
+     {
+      "quant": "Q8_0",
+      "cells": [
+       {
+        "params": 16,
+        "weights": 15.83,
+        "kv": 0.77,
+        "overhead": 2.08,
+        "tok": 2.82
+       },
+       {
+        "params": 12,
+        "weights": 11.87,
+        "kv": 5.18,
+        "overhead": 1.69,
+        "tok": 3.76
+       },
+       {
+        "params": 4,
+        "weights": 3.96,
+        "kv": 14.33,
+        "overhead": 0.9,
+        "tok": 11.29
+       }
+      ]
+     },
+     {
+      "quant": "Q6_K",
+      "cells": [
+       {
+        "params": 21,
+        "weights": 16.04,
+        "kv": 0.84,
+        "overhead": 2.1,
+        "tok": 2.79
+       },
+       {
+        "params": 15,
+        "weights": 11.46,
+        "kv": 6.02,
+        "overhead": 1.65,
+        "tok": 3.9
+       },
+       {
+        "params": 4.5,
+        "weights": 3.44,
+        "kv": 14.54,
+        "overhead": 0.84,
+        "tok": 13.01
+       }
+      ]
+     },
+     {
+      "quant": "Q5_K_M",
+      "cells": [
+       {
+        "params": 24,
+        "weights": 15.9,
+        "kv": 0.88,
+        "overhead": 2.09,
+        "tok": 2.81
+       },
+       {
+        "params": 17,
+        "weights": 11.26,
+        "kv": 6.24,
+        "overhead": 1.63,
+        "tok": 3.97
+       },
+       {
+        "params": 5,
+        "weights": 3.31,
+        "kv": 14.75,
+        "overhead": 0.83,
+        "tok": 13.5
+       }
+      ]
+     },
+     {
+      "quant": "Q4_K_M",
+      "cells": [
+       {
+        "params": 28.5,
+        "weights": 16.09,
+        "kv": 0.94,
+        "overhead": 2.11,
+        "tok": 2.78
+       },
+       {
+        "params": 19.5,
+        "weights": 11.01,
+        "kv": 6.52,
+        "overhead": 1.6,
+        "tok": 4.06
+       },
+       {
+        "params": 5.5,
+        "weights": 3.11,
+        "kv": 14.96,
+        "overhead": 0.81,
+        "tok": 14.4
+       }
+      ]
+     },
+     {
+      "quant": "Q3_K_M",
+      "cells": [
+       {
+        "params": 35,
+        "weights": 15.93,
+        "kv": 1.01,
+        "overhead": 2.09,
+        "tok": 2.81
+       },
+       {
+        "params": 23,
+        "weights": 10.47,
+        "kv": 6.91,
+        "overhead": 1.55,
+        "tok": 4.27
+       },
+       {
+        "params": 6.5,
+        "weights": 2.96,
+        "kv": 15.38,
+        "overhead": 0.8,
+        "tok": 15.11
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "report": "llmcap 0.1.1: largest local LLM this machine can run\n\nHardware\n  OS    Linux (amd64)\n  CPU   Intel Core Ultra 7 155H, 16 cores, 22 threads\n  RAM   32.0 GB total, 24.0 GB available, ~60 GB/s measured\n  GPUs  none detected\n\nMemory budgets\n  CPU-only  19.2 GB  (80% of available RAM)\n\nQUANT  | 4K CTX | 32K CTX | 128K CTX | MODE     | ~TOK/S\nFP16   | 8.5B   | 7B      | 2.5B     | CPU-only | ~3.4\nQ8_0   | 16B    | 12B     | 4B       | CPU-only | ~3.8\nQ6_K   | 21B    | 15B     | 4.5B     | CPU-only | ~3.9\nQ5_K_M | 24B    | 17B     | 5B       | CPU-only | ~4.0\nQ4_K_M | 28.5B  | 19.5B   | 5.5B     | CPU-only | ~4.1\nQ3_K_M | 35B    | 23B     | 6.5B     | CPU-only | ~4.3\n~TOK/S is for the model in the 32K CTX column. Estimates only: weights + FP16 KV cache + overhead.\n\nBest fit: ~19.5B at Q4_K_M (32K ctx, CPU-only, ~4.1 tok/s)"
+ },
+ {
+  "id": "gaming",
+  "label": "PC with an RTX 4070",
+  "facts": [
+   [
+    "CPU",
+    "AMD Ryzen 7 7800X3D"
+   ],
+   [
+    "RAM",
+    "32.0 GB"
+   ],
+   [
+    "Free RAM",
+    "24.0 GB"
+   ],
+   [
+    "RAM speed",
+    "55 GB/s"
+   ],
+   [
+    "GPU",
+    "RTX 4070"
+   ],
+   [
+    "VRAM",
+    "12.0 GB"
+   ],
+   [
+    "GPU speed",
+    "504 GB/s"
+   ]
+  ],
+  "modes": [
+   {
+    "mode": "GPU",
+    "budget": 12,
+    "rows": [
+     {
+      "quant": "FP16",
+      "cells": [
+       {
+        "params": 5,
+        "weights": 9.31,
+        "kv": 0.46,
+        "overhead": 1.43,
+        "tok": 30.24
+       },
+       {
+        "params": 3.5,
+        "weights": 6.52,
+        "kv": 3.53,
+        "overhead": 1.15,
+        "tok": 43.2
+       },
+       {
+        "params": 2,
+        "weights": 3.73,
+        "kv": 7.28,
+        "overhead": 0.87,
+        "tok": 75.6
+       }
+      ]
+     },
+     {
+      "quant": "Q8_0",
+      "cells": [
+       {
+        "params": 10,
+        "weights": 9.9,
+        "kv": 0.57,
+        "overhead": 1.49,
+        "tok": 28.46
+       },
+       {
+        "params": 6.5,
+        "weights": 6.43,
+        "kv": 3.84,
+        "overhead": 1.14,
+        "tok": 43.79
+       },
+       {
+        "params": 2,
+        "weights": 1.98,
+        "kv": 7.28,
+        "overhead": 0.7,
+        "tok": 142.31
+       }
+      ]
+     },
+     {
+      "quant": "Q6_K",
+      "cells": [
+       {
+        "params": 12.5,
+        "weights": 9.55,
+        "kv": 0.67,
+        "overhead": 1.45,
+        "tok": 29.5
+       },
+       {
+        "params": 8.5,
+        "weights": 6.49,
+        "kv": 4.15,
+        "overhead": 1.15,
+        "tok": 43.39
+       },
+       {
+        "params": 2,
+        "weights": 1.53,
+        "kv": 7.28,
+        "overhead": 0.65,
+        "tok": 184.39
+       }
+      ]
+     },
+     {
+      "quant": "Q5_K_M",
+      "cells": [
+       {
+        "params": 14.5,
+        "weights": 9.6,
+        "kv": 0.74,
+        "overhead": 1.46,
+        "tok": 29.32
+       },
+       {
+        "params": 9.5,
+        "weights": 6.29,
+        "kv": 4.44,
+        "overhead": 1.13,
+        "tok": 44.75
+       },
+       {
+        "params": 2,
+        "weights": 1.32,
+        "kv": 7.28,
+        "overhead": 0.63,
+        "tok": 212.58
+       }
+      ]
+     },
+     {
+      "quant": "Q4_K_M",
+      "cells": [
+       {
+        "params": 17,
+        "weights": 9.6,
+        "kv": 0.78,
+        "overhead": 1.46,
+        "tok": 29.34
+       },
+       {
+        "params": 10.5,
+        "weights": 5.93,
+        "kv": 4.74,
+        "overhead": 1.09,
+        "tok": 47.51
+       },
+       {
+        "params": 2.5,
+        "weights": 1.41,
+        "kv": 9.82,
+        "overhead": 0.64,
+        "tok": 199.52
+       }
+      ]
+     },
+     {
+      "quant": "Q3_K_M",
+      "cells": [
+       {
+        "params": 21,
+        "weights": 9.56,
+        "kv": 0.84,
+        "overhead": 1.46,
+        "tok": 29.46
+       },
+       {
+        "params": 12,
+        "weights": 5.46,
+        "kv": 5.18,
+        "overhead": 1.05,
+        "tok": 51.56
+       },
+       {
+        "params": 2.5,
+        "weights": 1.14,
+        "kv": 9.82,
+        "overhead": 0.61,
+        "tok": 247.49
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "mode": "Partial offload",
+    "budget": 31.2,
+    "rows": [
+     {
+      "quant": "FP16",
+      "cells": [
+       {
+        "params": 14.5,
+        "weights": 27.01,
+        "kv": 0.74,
+        "overhead": 3.2,
+        "tok": 2.27
+       },
+       {
+        "params": 12,
+        "weights": 22.35,
+        "kv": 5.18,
+        "overhead": 2.74,
+        "tok": 2.77
+       },
+       {
+        "params": 7,
+        "weights": 13.04,
+        "kv": 15.58,
+        "overhead": 1.8,
+        "tok": 4.74
+       }
+      ]
+     },
+     {
+      "quant": "Q8_0",
+      "cells": [
+       {
+        "params": 27,
+        "weights": 26.72,
+        "kv": 0.92,
+        "overhead": 3.17,
+        "tok": 2.3
+       },
+       {
+        "params": 21.5,
+        "weights": 21.27,
+        "kv": 6.74,
+        "overhead": 2.63,
+        "tok": 2.89
+       },
+       {
+        "params": 10.5,
+        "weights": 10.39,
+        "kv": 18.94,
+        "overhead": 1.54,
+        "tok": 5.91
+       }
+      ]
+     },
+     {
+      "quant": "Q6_K",
+      "cells": [
+       {
+        "params": 35,
+        "weights": 26.73,
+        "kv": 1.01,
+        "overhead": 3.17,
+        "tok": 2.29
+       },
+       {
+        "params": 27.5,
+        "weights": 21,
+        "kv": 7.41,
+        "overhead": 2.6,
+        "tok": 2.92
+       },
+       {
+        "params": 11.5,
+        "weights": 8.78,
+        "kv": 20.12,
+        "overhead": 1.38,
+        "tok": 7.06
+       }
+      ]
+     },
+     {
+      "quant": "Q5_K_M",
+      "cells": [
+       {
+        "params": 40.5,
+        "weights": 26.83,
+        "kv": 1.05,
+        "overhead": 3.18,
+        "tok": 2.28
+       },
+       {
+        "params": 31,
+        "weights": 20.53,
+        "kv": 7.8,
+        "overhead": 2.55,
+        "tok": 2.99
+       },
+       {
+        "params": 12.5,
+        "weights": 8.28,
+        "kv": 21.29,
+        "overhead": 1.33,
+        "tok": 7.41
+       }
+      ]
+     },
+     {
+      "quant": "Q4_K_M",
+      "cells": [
+       {
+        "params": 47.5,
+        "weights": 26.82,
+        "kv": 1.1,
+        "overhead": 3.18,
+        "tok": 2.28
+       },
+       {
+        "params": 36,
+        "weights": 20.33,
+        "kv": 8.17,
+        "overhead": 2.53,
+        "tok": 3.01
+       },
+       {
+        "params": 13,
+        "weights": 7.34,
+        "kv": 21.88,
+        "overhead": 1.23,
+        "tok": 8.42
+       }
+      ]
+     },
+     {
+      "quant": "Q3_K_M",
+      "cells": [
+       {
+        "params": 58.5,
+        "weights": 26.63,
+        "kv": 1.17,
+        "overhead": 3.16,
+        "tok": 2.3
+       },
+       {
+        "params": 44,
+        "weights": 20.03,
+        "kv": 8.59,
+        "overhead": 2.5,
+        "tok": 3.05
+       },
+       {
+        "params": 14,
+        "weights": 6.37,
+        "kv": 23.06,
+        "overhead": 1.14,
+        "tok": 9.68
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "report": "llmcap 0.1.1: largest local LLM this machine can run\n\nHardware\n  OS     Linux (amd64)\n  CPU    AMD Ryzen 7 7800X3D, 8 cores, 16 threads\n  RAM    32.0 GB total, 24.0 GB available, ~55 GB/s measured\n  GPUs   1\n    [0]  NVIDIA GeForce RTX 4070, 12.0 GB VRAM, ~504 GB/s\n  VRAM   12.0 GB total\n\nMemory budgets\n  GPU              12.0 GB  (total VRAM)\n  Partial offload  31.2 GB  (VRAM + 80% of available RAM)\n\nQUANT  | 4K CTX | 32K CTX | 128K CTX | MODE            | ~TOK/S\nFP16   | 5B     | 3.5B    | 2B       | GPU             | ~43\nQ8_0   | 10B    | 6.5B    | 2B       | GPU             | ~44\nQ6_K   | 12.5B  | 8.5B    | 2B       | GPU             | ~43\nQ5_K_M | 14.5B  | 9.5B    | 2B       | GPU             | ~45\nQ4_K_M | 17B    | 10.5B   | 2.5B     | GPU             | ~48\nQ3_K_M | 21B    | 12B     | 2.5B     | GPU             | ~52\n\nFP16   | 14.5B  | 12B     | 7B       | Partial offload | ~2.8\nQ8_0   | 27B    | 21.5B   | 10.5B    | Partial offload | ~2.9\nQ6_K   | 35B    | 27.5B   | 11.5B    | Partial offload | ~2.9\nQ5_K_M | 40.5B  | 31B     | 12.5B    | Partial offload | ~3.0\nQ4_K_M | 47.5B  | 36B     | 13B      | Partial offload | ~3.0\nQ3_K_M | 58.5B  | 44B     | 14B      | Partial offload | ~3.1\n~TOK/S is for the model in the 32K CTX column. Estimates only: weights + FP16 KV cache + overhead.\n\nBest fit: ~10.5B at Q4_K_M (32K ctx, GPU, ~48 tok/s)"
+ },
+ {
+  "id": "dual",
+  "label": "Two RTX 3090s",
+  "facts": [
+   [
+    "CPU",
+    "AMD Ryzen 9 7950X"
+   ],
+   [
+    "RAM",
+    "64.0 GB"
+   ],
+   [
+    "Free RAM",
+    "50.0 GB"
+   ],
+   [
+    "RAM speed",
+    "60 GB/s"
+   ],
+   [
+    "GPU",
+    "2 × RTX 3090"
+   ],
+   [
+    "VRAM",
+    "48.0 GB"
+   ],
+   [
+    "GPU speed",
+    "936 GB/s"
+   ]
+  ],
+  "modes": [
+   {
+    "mode": "GPU",
+    "budget": 48,
+    "rows": [
+     {
+      "quant": "FP16",
+      "cells": [
+       {
+        "params": 22.5,
+        "weights": 41.91,
+        "kv": 0.86,
+        "overhead": 4.69,
+        "tok": 12.48
+       },
+       {
+        "params": 19.5,
+        "weights": 36.32,
+        "kv": 6.52,
+        "overhead": 4.13,
+        "tok": 14.4
+       },
+       {
+        "params": 12.5,
+        "weights": 23.28,
+        "kv": 21.29,
+        "overhead": 2.83,
+        "tok": 22.46
+       }
+      ]
+     },
+     {
+      "quant": "Q8_0",
+      "cells": [
+       {
+        "params": 42.5,
+        "weights": 42.06,
+        "kv": 1.06,
+        "overhead": 4.71,
+        "tok": 12.44
+       },
+       {
+        "params": 36,
+        "weights": 35.62,
+        "kv": 8.17,
+        "overhead": 4.06,
+        "tok": 14.68
+       },
+       {
+        "params": 19.5,
+        "weights": 19.3,
+        "kv": 26.09,
+        "overhead": 2.43,
+        "tok": 27.11
+       }
+      ]
+     },
+     {
+      "quant": "Q6_K",
+      "cells": [
+       {
+        "params": 55,
+        "weights": 42,
+        "kv": 1.15,
+        "overhead": 4.7,
+        "tok": 12.45
+       },
+       {
+        "params": 46,
+        "weights": 35.13,
+        "kv": 8.7,
+        "overhead": 4.01,
+        "tok": 14.89
+       },
+       {
+        "params": 23,
+        "weights": 17.56,
+        "kv": 27.64,
+        "overhead": 2.26,
+        "tok": 29.78
+       }
+      ]
+     },
+     {
+      "quant": "Q5_K_M",
+      "cells": [
+       {
+        "params": 63.5,
+        "weights": 42.06,
+        "kv": 1.2,
+        "overhead": 4.71,
+        "tok": 12.43
+       },
+       {
+        "params": 52.5,
+        "weights": 34.78,
+        "kv": 9.04,
+        "overhead": 3.98,
+        "tok": 15.04
+       },
+       {
+        "params": 25.5,
+        "weights": 16.89,
+        "kv": 28.76,
+        "overhead": 2.19,
+        "tok": 30.96
+       }
+      ]
+     },
+     {
+      "quant": "Q4_K_M",
+      "cells": [
+       {
+        "params": 74,
+        "weights": 41.78,
+        "kv": 1.26,
+        "overhead": 4.68,
+        "tok": 12.52
+       },
+       {
+        "params": 61,
+        "weights": 34.44,
+        "kv": 9.49,
+        "overhead": 3.94,
+        "tok": 15.19
+       },
+       {
+        "params": 28,
+        "weights": 15.81,
+        "kv": 29.87,
+        "overhead": 2.08,
+        "tok": 33.08
+       }
+      ]
+     },
+     {
+      "quant": "Q3_K_M",
+      "cells": [
+       {
+        "params": 92,
+        "weights": 41.88,
+        "kv": 1.3,
+        "overhead": 4.69,
+        "tok": 12.49
+       },
+       {
+        "params": 74.5,
+        "weights": 33.91,
+        "kv": 10.07,
+        "overhead": 3.89,
+        "tok": 15.42
+       },
+       {
+        "params": 31.5,
+        "weights": 14.34,
+        "kv": 31.42,
+        "overhead": 1.93,
+        "tok": 36.48
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "mode": "Partial offload",
+    "budget": 88,
+    "rows": [
+     {
+      "quant": "FP16",
+      "cells": [
+       {
+        "params": 42,
+        "weights": 78.23,
+        "kv": 1.06,
+        "overhead": 8.32,
+        "tok": 1.15
+       },
+       {
+        "params": 38.5,
+        "weights": 71.71,
+        "kv": 8.3,
+        "overhead": 7.67,
+        "tok": 1.25
+       },
+       {
+        "params": 28,
+        "weights": 52.15,
+        "kv": 29.87,
+        "overhead": 5.72,
+        "tok": 1.72
+       }
+      ]
+     },
+     {
+      "quant": "Q8_0",
+      "cells": [
+       {
+        "params": 79,
+        "weights": 78.17,
+        "kv": 1.27,
+        "overhead": 8.32,
+        "tok": 1.14
+       },
+       {
+        "params": 71,
+        "weights": 70.26,
+        "kv": 10.01,
+        "overhead": 7.53,
+        "tok": 1.27
+       },
+       {
+        "params": 48,
+        "weights": 47.5,
+        "kv": 35.22,
+        "overhead": 5.25,
+        "tok": 1.88
+       }
+      ]
+     },
+     {
+      "quant": "Q6_K",
+      "cells": [
+       {
+        "params": 102.5,
+        "weights": 78.28,
+        "kv": 1.33,
+        "overhead": 8.33,
+        "tok": 1.14
+       },
+       {
+        "params": 91.5,
+        "weights": 69.88,
+        "kv": 10.4,
+        "overhead": 7.49,
+        "tok": 1.28
+       },
+       {
+        "params": 59,
+        "weights": 45.06,
+        "kv": 37.54,
+        "overhead": 5.01,
+        "tok": 1.99
+       }
+      ]
+     },
+     {
+      "quant": "Q5_K_M",
+      "cells": [
+       {
+        "params": 118,
+        "weights": 78.16,
+        "kv": 1.36,
+        "overhead": 8.32,
+        "tok": 1.14
+       },
+       {
+        "params": 105,
+        "weights": 69.55,
+        "kv": 10.66,
+        "overhead": 7.46,
+        "tok": 1.29
+       },
+       {
+        "params": 66,
+        "weights": 43.72,
+        "kv": 39.03,
+        "overhead": 4.87,
+        "tok": 2.05
+       }
+      ]
+     },
+     {
+      "quant": "Q4_K_M",
+      "cells": [
+       {
+        "params": 138.5,
+        "weights": 78.2,
+        "kv": 1.41,
+        "overhead": 8.32,
+        "tok": 1.14
+       },
+       {
+        "params": 123,
+        "weights": 69.45,
+        "kv": 11,
+        "overhead": 7.44,
+        "tok": 1.29
+       },
+       {
+        "params": 75.5,
+        "weights": 42.63,
+        "kv": 40.37,
+        "overhead": 4.76,
+        "tok": 2.1
+       }
+      ]
+     },
+     {
+      "quant": "Q3_K_M",
+      "cells": [
+       {
+        "params": 171.5,
+        "weights": 78.06,
+        "kv": 1.48,
+        "overhead": 8.31,
+        "tok": 1.14
+       },
+       {
+        "params": 151.5,
+        "weights": 68.96,
+        "kv": 11.48,
+        "overhead": 7.4,
+        "tok": 1.3
+       },
+       {
+        "params": 91.5,
+        "weights": 41.65,
+        "kv": 41.6,
+        "overhead": 4.66,
+        "tok": 2.14
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "report": "llmcap 0.1.1: largest local LLM this machine can run\n\nHardware\n  OS     Linux (amd64)\n  CPU    AMD Ryzen 9 7950X, 16 cores, 32 threads\n  RAM    64.0 GB total, 50.0 GB available, ~60 GB/s measured\n  GPUs   2\n    [0]  NVIDIA GeForce RTX 3090, 24.0 GB VRAM, ~936 GB/s\n    [1]  NVIDIA GeForce RTX 3090, 24.0 GB VRAM, ~936 GB/s\n  VRAM   48.0 GB total\n\nMemory budgets\n  GPU              48.0 GB  (total VRAM)\n  Partial offload  88.0 GB  (VRAM + 80% of available RAM)\n\nQUANT  | 4K CTX | 32K CTX | 128K CTX | MODE            | ~TOK/S\nFP16   | 22.5B  | 19.5B   | 12.5B    | GPU             | ~14\nQ8_0   | 42.5B  | 36B     | 19.5B    | GPU             | ~15\nQ6_K   | 55B    | 46B     | 23B      | GPU             | ~15\nQ5_K_M | 63.5B  | 52.5B   | 25.5B    | GPU             | ~15\nQ4_K_M | 74B    | 61B     | 28B      | GPU             | ~15\nQ3_K_M | 92B    | 74.5B   | 31.5B    | GPU             | ~15\n\nFP16   | 42B    | 38.5B   | 28B      | Partial offload | ~1.2\nQ8_0   | 79B    | 71B     | 48B      | Partial offload | ~1.3\nQ6_K   | 102.5B | 91.5B   | 59B      | Partial offload | ~1.3\nQ5_K_M | 118B   | 105B    | 66B      | Partial offload | ~1.3\nQ4_K_M | 138.5B | 123B    | 75.5B    | Partial offload | ~1.3\nQ3_K_M | 171.5B | 151.5B  | 91.5B    | Partial offload | ~1.3\n~TOK/S is for the model in the 32K CTX column. Estimates only: weights + FP16 KV cache + overhead.\n\nBest fit: ~61B at Q4_K_M (32K ctx, GPU, ~15 tok/s)"
+ }
+]
