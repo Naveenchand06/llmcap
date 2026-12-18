@@ -1,4 +1,13 @@
-# llmcap
+<p align="center">
+  <img src="assets/logo.svg" alt="llmcap logo" width="96" height="96">
+</p>
+
+<h1 align="center">llmcap</h1>
+
+<p align="center">
+  <strong>Know what fits before you download.</strong><br>
+  The largest local LLM your machine can run.
+</p>
 
 `llmcap` inspects your machine and prints the **largest local LLM** (in billions
 of parameters) it can run at each common quantization, for 4K, 32K and 128K
