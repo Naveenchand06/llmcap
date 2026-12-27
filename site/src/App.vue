@@ -6,6 +6,7 @@ import FitDemo from './components/FitDemo.vue'
 import Pills from './components/Pills.vue'
 import Report from './components/Report.vue'
 import ThemeToggle from './components/ThemeToggle.vue'
+import Video from './components/Video.vue'
 
 const nav = [['#try', 'Try it'], ['#output', 'Output'], ['#how', 'How it works'], ['#options', 'Options']]
 const method = ref('brew')
@@ -45,6 +46,12 @@ onMounted(() => {
           <Code v-for="i in installs" :key="i.id" class="mt-3" :hidden="method !== i.id" wrap :label="i.label" :code="i.code" />
           <p class="mt-4 text-muted">Then run <code class="code text-text">llmcap</code>. You can also <a :href="`${REPO}/releases/latest`" class="link">download a binary</a> or <a :href="REPO" class="link">read the code</a>.</p>
         </div>
+      </section>
+
+      <section id="video" class="wrap py-20">
+        <h2>llmcap in one minute</h2>
+        <p class="lead">A short video on what llmcap is.</p>
+        <Video class="mt-10 max-w-4xl" />
       </section>
 
       <section id="try" class="wrap py-20">
