@@ -48,10 +48,10 @@ onMounted(() => {
         </div>
       </section>
 
-      <section id="video" class="wrap py-20">
+      <section id="video" class="wrap py-20 text-center">
         <h2>llmcap in one minute</h2>
-        <p class="lead">A short video on what llmcap is.</p>
-        <Video class="mt-10 max-w-4xl" />
+        <p class="lead mx-auto">A short video on what llmcap is.</p>
+        <Video class="mx-auto mt-10 max-w-4xl" />
       </section>
 
       <section id="try" class="wrap py-20">
