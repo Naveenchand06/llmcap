@@ -9,6 +9,14 @@
   The largest local LLM your machine can run.
 </p>
 
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=jKTyYmK4Vik">
+    <img src="site/public/video.jpg" alt="Watch the llmcap video" width="640">
+  </a>
+  <br>
+  <a href="https://www.youtube.com/watch?v=jKTyYmK4Vik">▶ Watch llmcap in one minute</a>
+</p>
+
 `llmcap` inspects your machine and prints the **largest local LLM** (in billions
 of parameters) it can run at each common quantization, for 4K, 32K and 128K
 context, with a rough tokens-per-second estimate.

@@ -4,6 +4,7 @@ export { default as machines } from './machines.json'
 export const REPO = 'https://github.com/Naveenchand06/llmcap'
 export const PORTFOLIO = 'https://naveenops.com'
 export const SEAL = 'https://llmseal.naveenops.com'
+export const VIDEO_ID = 'jKTyYmK4Vik'
 
 export const contexts = ['4K', '32K', '128K']
 
